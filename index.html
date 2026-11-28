@@ -89,7 +89,7 @@ function listen(){
    .subscribe();
 }
 async function poll(){if(!g||!team)return;const {data}=await sb.from('pub_games').select('state').eq('id',g).maybeSingle();if(data){st=data.state;render()}}
-setInterval(poll,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+setInterval(poll,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 
 const slotLabel=(tl,i)=>i===0?`לפני ${tl[0].y}`:i===tl.length?`אחרי ${tl[tl.length-1].y}`:`בין ${tl[i-1].y} ל-${tl[i].y}`;
 function header(){return `<div class="hd"><b>${esc(team.name)}</b><span>סבב ${st.round||1}/${st.rounds||5} · שיר ${st.n||1}/${st.per||10}</span></div>`}
