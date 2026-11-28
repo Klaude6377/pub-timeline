@@ -1,0 +1,1 @@
+window.CFG={url:'https://qopsjxnfniqoyhxuupix.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFvcHNqeG5mbmlxb3loeHV1cGl4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgxODU1NDUsImV4cCI6MjEwMzc2MTU0NX0.vtGZzGCO6rFJ1aebtrcQ8BUtt2uwqXV6wUP_uMG6zeA'};

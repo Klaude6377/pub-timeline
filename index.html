@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ציר הזמן – הצטרפות</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.hd b{font-size:18px}.hd span{color:var(--mut);font-size:15px}
+h1{font-size:32px;line-height:1.1;margin:8px 0 10px;font-weight:800}
+h2{font-size:22px;margin:18px 0 8px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.wide{width:100%;margin-top:16px;font-size:18px;min-height:52px}
+.timer{font-size:40px;font-weight:800;color:var(--ok);font-variant-numeric:tabular-nums}
+.timer.low{color:var(--acc)}
+.tl{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.tl .card{flex-direction:row;justify-content:flex-start;gap:12px;text-align:start;padding:8px 12px}
+.tl .card b{font-size:22px}.tl .card small{unicode-bidi:plaintext;margin:0;font-size:14px}
+.slot{min-height:44px;border:2px dashed var(--line);background:transparent;color:var(--mut);font-weight:700;text-align:start;display:flex;gap:10px;align-items:center}
+.slot i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--line);color:var(--ink)}
+.slot.on{border:2px solid var(--acc);background:var(--acc);color:var(--onacc)}.slot.on i{background:var(--onacc);color:var(--acc)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.res{background:var(--panel);border-radius:16px;padding:16px;margin-top:12px}
+.yr{font-size:56px;font-weight:800;color:var(--acc);line-height:1}
+.pts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.pts div{background:var(--bg);border-radius:10px;padding:8px 4px;text-align:center;font-size:14px;color:var(--mut)}
+.pts div b{direction:ltr;unicode-bidi:isolate;display:block;font-size:22px;color:var(--ink)}
+.pts div.y{background:var(--ok);color:var(--onok)}.pts div.y b{color:var(--onok)}
+.opt{width:100%;margin-top:8px;text-align:start}
+.opt.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:700}
+.opt.right{background:var(--ok);border-color:var(--ok);color:var(--onok);font-weight:700}
+.status{margin-top:10px;min-height:1.5em}
+.me{display:flex;justify-content:space-between;align-items:baseline;background:var(--panel);border-radius:16px;padding:14px 16px;margin-top:14px}
+.me b{font-size:30px}
+.top5{margin-top:10px;display:grid;gap:4px}
+.top5 div{display:flex;justify-content:space-between;padding:6px 10px;border-radius:8px;background:var(--panel)}
+.top5 div.mine{outline:2px solid var(--acc)}
+.err{color:var(--acc)}
+</style>
+</head>
+<body>
+<main id="app"><p>טוען…</p></main>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const sb=supabase.createClient(CFG.url,CFG.key);
+const app=document.getElementById('app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=y=>y<1970?'#f0b44c':y<1980?'#f08a4b':y<1990?'#ff6f62':y<2000?'#4fd3be':y<2010?'#6fb2f2':'#d68ae8';
+let g=new URLSearchParams(location.search).get('g')||'';
+let team=null,st=null,key='',draft={},bdraft={},sent={},chan=null;
+const store=()=>{try{return JSON.parse(localStorage.getItem('pubteam_'+g))}catch(e){return null}};
+const keep=t=>{try{localStorage.setItem('pubteam_'+g,JSON.stringify(t))}catch(e){}};
+
+function codeView(msg=''){
+  app.innerHTML=`<h1>ציר הזמן</h1><p>הקלידו את הקוד שמופיע על המסך.</p>
+  <label for="code">קוד משחק</label><input id="code" inputmode="numeric" maxlength="6" autocomplete="off">
+  <button class="pri wide" id="goCode">המשך</button><p class="err">${esc(msg)}</p>`;
+  document.getElementById('goCode').onclick=async()=>{g=document.getElementById('code').value.trim();await start()};
+}
+function joinView(msg=''){
+  app.innerHTML=`<h1>ציר הזמן</h1><p>משחק <b>${esc(g)}</b>. משחקים כקבוצה עם טלפון אחד, או כל אחד לבד עם הטלפון שלו.</p>
+  <label for="nm">שם הקבוצה או השחקן</label><input id="nm" maxlength="30" autocomplete="off">
+  <button class="pri wide" id="join">הצטרפות</button><p class="err" id="jerr">${esc(msg)}</p>`;
+  const b=document.getElementById('join');
+  b.onclick=async()=>{const name=document.getElementById('nm').value.trim();if(!name){document.getElementById('jerr').textContent='צריך לבחור שם.';return}
+    b.disabled=true;const {data,error}=await sb.from('pub_teams').insert({game_id:g,name}).select().single();
+    if(error){b.disabled=false;document.getElementById('jerr').textContent='ההצטרפות נכשלה, נסו שוב.';return}
+    team={id:data.id,name:data.name};keep(team);key='';render()};
+}
+async function start(){
+  if(!/^\d{4,6}$/.test(g))return codeView(g?'קוד לא תקין.':'');
+  const {data,error}=await sb.from('pub_games').select('state').eq('id',g).maybeSingle();
+  if(error)return codeView('אין חיבור לאינטרנט. נסו שוב.');
+  if(!data)return codeView('לא נמצא משחק עם הקוד הזה.');
+  st=data.state;history.replaceState(null,'','?g='+g);
+  team=store();listen();
+  if(!team)return joinView();render();
+}
+function listen(){
+  if(chan)sb.removeChannel(chan);
+  chan=sb.channel('p-'+g+'-'+Math.random().toString(36).slice(2,7))
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'pub_games',filter:'id=eq.'+g},p=>{st=p.new.state;if(team)render()})
+   .subscribe();
+}
+async function poll(){if(!g||!team)return;const {data}=await sb.from('pub_games').select('state').eq('id',g).maybeSingle();if(data){st=data.state;render()}}
+setInterval(poll,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+
+const slotLabel=(tl,i)=>i===0?`לפני ${tl[0].y}`:i===tl.length?`אחרי ${tl[tl.length-1].y}`:`בין ${tl[i-1].y} ל-${tl[i].y}`;
+function header(){return `<div class="hd"><b>${esc(team.name)}</b><span>סבב ${st.round||1}/${st.rounds||5} · שיר ${st.n||1}/${st.per||10}</span></div>`}
+function myRank(){const b=st.board||[];const i=b.findIndex(x=>x.id===team.id);return {i,p:i>=0?b[i].p:0,n:b.length}}
+const on=k=>!st||!st.cfg||!!st.cfg[k];
+function render(){
+  if(!st||!team)return;
+  document.documentElement.dataset.theme=(st.cfg&&st.cfg.theme)||'light';
+  const mine=(st.board||[]).find(x=>x.id===team.id);
+  const k=st.phase+':'+st.idx+(st.phase==='listen'||st.phase==='lobby'?'':':'+JSON.stringify((st.last||{})[team.id]||{})+':'+(mine?mine.p:0)+':'+(st.board||[]).length);
+  if(k===key){tickTimer();return}
+  key=k;const ph=st.phase;
+  if(ph==='lobby'){app.innerHTML=header().replace(/<span>.*<\/span>/,'<span>ממתינים</span>')+`<h1>נרשמתם!</h1><p>המשחק יתחיל בקרוב. השאירו את המסך הזה פתוח.</p>`;return}
+  if(ph==='listen')return listenView();
+  if(ph==='reveal'||ph==='bonus')return revealView();
+  if(ph==='roundEnd'||ph==='final')return standView();
+}
+function listenView(){
+  const tl=st.tl||[],i=st.idx,d=draft[i]=draft[i]||{};let num=0;
+  let list='';for(let j=0;j<=tl.length;j++){list+=`<button class="slot ${d.slot===j+1?'on':''}" data-slot="${j+1}"><i>${j+1}</i>${esc(slotLabel(tl,j))}</button>`;
+    if(j<tl.length)list+=`<div class="card" style="background:${col(tl[j].y)}"><b>${tl[j].y}</b><small>${esc(tl[j].t)} · ${esc(tl[j].a)}</small></div>`}
+  const fld=(k,id,f,label,attrs)=>on(k)?`<div><label for="${id}">${label}</label><input id="${id}" ${attrs} value="${esc(d[f]||'')}"></div>`:'';
+  const extra=fld('y','yr','year','שנה מדויקת','inputmode="numeric" maxlength="4"')+fld('t','tt','title','שם השיר','maxlength="80"')+fld('a','ar','artist','אמן / להקה','maxlength="80"');
+  app.innerHTML=header()+`<div class="timer" id="timer"></div>
+  ${on('s')?`<h2>${++num}. איפה השיר נכנס בציר?</h2><div class="tl">${list}</div>`:''}
+  ${extra?`<h2>${++num}. ${on('s')?'פרטים נוספים':'מה השיר?'}</h2><div class="grid2">${extra}</div>`:''}
+  ${on('t')||on('a')?'<p class="note">שירים לועזיים – כתבו באנגלית.</p>':''}
+  <button class="pri wide" id="send">${sent[i]?'עדכון התשובה':'שליחה'}</button><p class="status" id="stt">${sent[i]?'<span class="ok">✓ נשלח. אפשר לעדכן עד החשיפה.</span>':''}</p>`;
+  app.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{d.slot=+b.dataset.slot;app.querySelectorAll('[data-slot]').forEach(x=>x.classList.toggle('on',x===b))});
+  for(const [id,f] of [['yr','year'],['tt','title'],['ar','artist']]){const el=document.getElementById(id);if(el)el.oninput=e=>{d[f]=e.target.value}}
+  document.getElementById('send').onclick=async e=>{
+    const s=document.getElementById('stt');if(on('s')&&!d.slot){s.innerHTML='<span class="err">בחרו מיקום בציר.</span>';return}
+    e.target.disabled=true;const y=parseInt(d.year,10);
+    const {error}=await sb.from('pub_answers').upsert({game_id:g,team_id:team.id,idx:i,slot:d.slot||null,year:y>1900&&y<2100?y:null,title:(d.title||'').slice(0,80),artist:(d.artist||'').slice(0,80),updated_at:new Date().toISOString()},{onConflict:'game_id,team_id,idx'});
+    e.target.disabled=false;
+    if(error){s.innerHTML='<span class="err">השליחה נכשלה – נסו שוב.</span>';return}
+    sent[i]=true;e.target.textContent='עדכון התשובה';s.innerHTML='<span class="ok">✓ נשלח. אפשר לעדכן עד החשיפה.</span>'};
+  tickTimer();
+}
+function revealView(){
+  const s=st.song||{},x=(st.last||{})[team.id]||{},b=st.bonus,i=st.idx,bd=bdraft[i]=bdraft[i]||{};
+  const cell=(k,l)=>`<div class="${x[k]?'y':''}"><b>${x[k]?'+1':'0'}</b>${l}</div>`;
+  let bonus='';
+  if(b){if(st.phase==='reveal'){
+      bonus=`<div class="res"><h2 style="margin-top:0">בונוס: ${esc(b.q)}</h2>${(b.o||[]).map((o,j)=>`<button class="opt ${bd.opt===j?'on':''}" data-o="${j}">${esc(o)}</button>`).join('')}
+      ${b.open?`<label for="bt">התשובה שלכם</label><input id="bt" maxlength="80" value="${esc(bd.text||'')}">`:''}
+      ${b.yearQ?`<label for="by">${(b.o&&b.o.length)||b.open?'ובאיזו שנה?':'שנה'}</label><input id="by" inputmode="numeric" maxlength="4" value="${esc(bd.year||'')}">`:''}
+      <button class="pri wide" id="bsend">שליחת בונוס</button><p class="status" id="bst"></p></div>`}
+    else bonus=`<div class="res"><h2 style="margin-top:0">בונוס</h2><p>תשובה: <b>${esc(b.ans)}</b></p><p class="${x.b?'ok':''}">קיבלתם ${x.b||0} נק׳ בונוס</p></div>`}
+  const r=myRank();
+  app.innerHTML=header()+`<div class="res"><div class="yr">${esc(s.y)}</div><h1 style="margin:6px 0 0;unicode-bidi:plaintext;text-align:right">${esc(s.t)}</h1><p class="note" style="font-size:18px;margin:4px 0 0;unicode-bidi:plaintext;text-align:right">${esc(s.a)}</p>
+  ${on('s')?`<p>מיקום נכון: <b>${esc((s.good||[]).join(' או '))}</b></p>`:''}
+  <div class="pts" style="grid-template-columns:repeat(${['s','y','t','a'].filter(on).length},minmax(0,1fr))">${on('s')?cell('s','מיקום'):''}${on('y')?cell('y','שנה'):''}${on('t')?cell('t','שם'):''}${on('a')?cell('a','אמן'):''}</div></div>${bonus}
+  <div class="me"><span>מקום ${r.i+1} מתוך ${r.n}</span><b>${r.p}</b></div>`;
+  app.querySelectorAll('[data-o]').forEach(el=>el.onclick=()=>{bd.opt=+el.dataset.o;app.querySelectorAll('[data-o]').forEach(z=>z.classList.toggle('on',z===el))});
+  const by=document.getElementById('by');if(by)by.oninput=e=>{bd.year=e.target.value};const btx=document.getElementById('bt');if(btx)btx.oninput=e=>{bd.text=e.target.value};
+  const bs=document.getElementById('bsend');if(bs)bs.onclick=async()=>{
+    const y=parseInt(bd.year,10);bs.disabled=true;
+    const {error}=await sb.from('pub_answers').upsert({game_id:g,team_id:team.id,idx:i,bonus_opt:bd.opt??null,bonus_text:(bd.text||'').slice(0,80)||null,bonus_year:y>1000&&y<2100?y:null,updated_at:new Date().toISOString()},{onConflict:'game_id,team_id,idx'});
+    bs.disabled=false;document.getElementById('bst').innerHTML=error?'<span class="err">השליחה נכשלה – נסו שוב.</span>':'<span class="ok">✓ נשלח</span>'};
+}
+function standView(){
+  const r=myRank(),b=st.board||[],fin=st.phase==='final',rp=(st.roundPts||{})[team.id]||0;
+  app.innerHTML=header()+`<h1>${fin?'סוף המשחק!':'סוף סבב '+esc(st.round)}</h1>
+  <div class="me"><span>מקום ${r.i+1} מתוך ${r.n}${fin?'':` · בסבב: ${rp}`}</span><b>${r.p}</b></div>
+  <div class="top5">${b.slice(0,5).map((x,j)=>`<div class="${x.id===team.id?'mine':''}"><span>${j+1}. ${esc(x.n)}</span><b>${x.p}</b></div>`).join('')}</div>`;
+}
+function tickTimer(){const e=document.getElementById('timer');if(!e||!st)return;const l=Math.max(0,Math.ceil(((st.deadline||0)-Date.now())/1000));e.textContent=l>0?l+' שניות':'הזמן נגמר – שלחו מהר!';e.classList.toggle('low',l<=10)}
+setInterval(tickTimer,500);
+start();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+/* Jukebox night: plum-black ground, record labels coloured by decade, coral accent */
+:root{color-scheme:dark;--bg:#15101c;--panel:#211a2b;--panel2:#2d2339;--line:#3a2f48;--ink:#f6f1ea;--mut:#b9afc6;--acc:#ff5a4e;--ok:#3cc8b4;--onacc:#1a0d0c;--onok:#0d2420;--bad:#ff8a80;--shadow:rgba(0,0,0,.35)}
+:root[data-theme=light]{color-scheme:light;--bg:#ffffff;--panel:#f2eff6;--panel2:#e8e3ef;--line:#d6cfe0;--ink:#1b1424;--mut:#5b5168;--acc:#e3402f;--ok:#0f9a88;--onacc:#ffffff;--onok:#ffffff;--bad:#d1341f;--shadow:rgba(40,20,60,.18)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:12px;min-height:44px;padding:8px 16px;background:var(--panel);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:700}
+input{unicode-bidi:plaintext;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:16px;width:100%}
+.card{border-radius:14px;padding:10px 8px;text-align:center;color:#16101c;display:flex;flex-direction:column;justify-content:center;box-shadow:0 4px 0 var(--shadow)}
+.card b{display:block;font-weight:800;line-height:1}
+.card small{unicode-bidi:plaintext;display:block;font-size:13px;line-height:1.25;margin-top:5px;font-weight:500;overflow-wrap:anywhere}
+.note{color:var(--mut);font-size:15px}
+.ok{color:var(--ok)}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}

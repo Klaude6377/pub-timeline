@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ציר הזמן – מסך מנחה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px max(2vw,14px);border-bottom:1px solid var(--line)}
+.top h1{font-size:22px;margin:0 0 0 auto;font-weight:800}
+.top .pos{color:var(--mut);font-size:18px}
+.code{font-weight:800;color:var(--ok);font-size:20px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,31vw,580px);gap:18px;padding:18px max(2vw,14px);min-height:calc(100vh - 70px)}
+.left{display:flex;flex-direction:column;gap:18px}
+.tl{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;row-gap:14px;background:var(--panel);border-radius:20px;padding:18px}
+.tl .card{width:clamp(96px,7.6vw,136px)}
+.tl .card b{font-size:clamp(24px,2.2vw,36px)}
+.card.new{outline:4px solid #fff;animation:drop .5s ease-out}
+.gap{display:flex;align-items:center;justify-content:center;width:clamp(30px,2.3vw,42px);border-radius:10px;border:2px dashed var(--line);color:var(--mut);font-weight:800;font-size:clamp(18px,1.6vw,26px)}
+.gap.hit{border:3px solid var(--ok);background:var(--ok);color:var(--onok)}
+.now{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;background:var(--panel);border-radius:20px;padding:24px 28px}
+.disc{width:clamp(150px,14vw,230px);aspect-ratio:1}
+.disc svg{animation:spin 2.2s linear infinite}
+.big{font-size:clamp(34px,3.4vw,56px);font-weight:800;line-height:1.05;margin:0}
+.sub{font-size:clamp(20px,1.7vw,28px);color:var(--mut);margin:6px 0 0}
+.yr{font-size:clamp(60px,6.5vw,116px);font-weight:800;line-height:1;color:var(--acc)}
+.hint{font-size:clamp(18px,1.4vw,24px);margin-top:12px}
+.bq{margin-top:14px;padding:14px 18px;border-radius:14px;background:var(--panel2);border-inline-start:6px solid var(--acc)}
+.bq h3{margin:0 0 6px;font-size:clamp(20px,1.7vw,28px)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.opts span{padding:4px 12px;border-radius:999px;background:var(--bg);font-size:clamp(16px,1.3vw,21px)}
+.opts span.right{background:var(--ok);color:var(--onok);font-weight:700}
+.timer{font-size:clamp(40px,4vw,64px);font-weight:800;color:var(--ok);font-variant-numeric:tabular-nums}
+.timer.low{color:var(--acc)}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.board{background:var(--panel);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:5px;max-height:calc(100vh - 110px);overflow:auto}
+.board.dense .row{padding:2px 8px}.board.dense .nm{font-size:15px}.board.dense .pt{font-size:18px}
+.setup{display:grid;gap:10px;margin:18px 0;max-width:640px}
+.setup label{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer}
+.setup label small{font-weight:400;color:var(--mut)}
+.setup input{width:22px;height:22px;accent-color:var(--acc)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.board h2{margin:2px 6px 6px;font-size:20px;display:flex;justify-content:space-between;gap:8px}
+.board h2 span{color:var(--mut);font-weight:500;font-size:16px}
+.row{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 8px;border-radius:10px;background:var(--bg)}
+.rk{color:var(--mut);font-weight:700;text-align:center}
+.nm{font-weight:700;font-size:clamp(15px,1.1vw,19px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt{font-weight:800;font-size:clamp(18px,1.4vw,24px);text-align:left;min-width:2em;font-variant-numeric:tabular-nums}
+.tg{display:flex;gap:3px}
+.tg button{min-height:32px;padding:2px 7px;font-size:13px;border-radius:8px}
+.tg button.on{background:var(--ok);border-color:var(--ok);color:var(--onok);font-weight:700}
+.st{font-size:14px;color:var(--mut)}
+.ans{grid-column:2/-1;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 10px;padding-bottom:2px}
+.ans span{unicode-bidi:plaintext;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ans .no{color:var(--bad)}.ans .yes{color:var(--ok)}
+.legend{color:var(--mut);font-size:14px;margin:4px 6px 0}
+.screen{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.screen h2{font-size:clamp(32px,4vw,52px);line-height:1.05;margin:0 0 10px;font-weight:800}
+.lobby{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:start}
+.qr{background:#fff;padding:16px;border-radius:20px;width:clamp(260px,28vw,420px)}
+.qr img{width:100%;display:block;image-rendering:pixelated}
+.url{font-size:clamp(18px,1.6vw,26px);direction:ltr;text-align:right;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.chips span{background:var(--panel);border:1px solid var(--line);padding:8px 16px;border-radius:999px;font-size:clamp(18px,1.5vw,24px);font-weight:700}
+.podium{display:grid;gap:8px;margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.podium .row{background:var(--panel);grid-template-columns:44px minmax(0,1fr) auto auto;gap:14px;padding:10px 16px}
+.podium .row:first-child{background:var(--acc);color:var(--onacc)}
+.podium .row:first-child .rk,.podium .row:first-child .st{color:var(--onacc)}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start}
+td input{width:90px;padding:6px}
+td a{color:var(--ok)}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--line);white-space:nowrap}
+.scroll{overflow-x:auto}
+.err{color:var(--acc)}
+.screen.wide{max-width:none}
+.gen{background:var(--panel);border-radius:16px;padding:14px 18px;margin:10px 0 14px}.gen h3{margin:0 0 8px}
+.genrow{display:flex;flex-wrap:wrap;gap:14px;align-items:center}.genrow input[type=number]{width:80px;padding:8px}
+.decs{display:flex;flex-wrap:wrap;gap:10px}.decs label{display:flex;gap:4px;align-items:center}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;cursor:pointer}
+.how{margin:8px 0 4px;background:var(--panel);border-radius:12px;padding:10px 16px}.how summary{cursor:pointer;font-weight:700}
+table.ed td{padding:4px}table.ed input:not([type=checkbox]){padding:6px 8px;font-size:15px;border-radius:8px}
+table.ed input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok)}
+tr.okrow td{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.lk a{white-space:nowrap;margin-inline-end:6px}
+@media(max-width:900px){.game,.lobby{grid-template-columns:minmax(0,1fr)}.now{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="app"><p class="screen">טוען…</p></div>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="songs.js"></script>
+<script>
+{
+const sb=supabase.createClient(CFG.url,CFG.key);
+const BANK=Object.fromEntries(SONGS.map(s=>[s.id,s]));
+const PER=10,TIME=45,LKEY='timeline-list-v1';
+const isHe=s=>/[א-ת]/.test(s.a+s.t);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const defaultList=()=>{const songs={};ROUNDS.forEach(r=>[...r.an,...r.pl].forEach(id=>songs[id]=clone(BANK[id])));return {songs,rounds:clone(ROUNDS)}};
+let L;try{L=JSON.parse(localStorage.getItem(LKEY))}catch(e){}if(!L||!L.rounds)L=defaultList();
+let BY,RNDS,PLAY;const useList=()=>{BY=L.songs;RNDS=L.rounds;PLAY=RNDS.flatMap(r=>r.pl)};useList();
+const saveList=()=>{useList();try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}};
+const KEY='timeline-host-v2';
+const DEFCFG={s:1,y:1,t:1,a:1,bonus:1,open:0,theme:'light'};
+const PARAMS=[['s','מיקום בציר','לאן השיר נכנס בין השירים שכבר על הציר'],['y','שנה מדויקת','נקודה רק על השנה המדויקת'],['t','שם השיר',''],['a','אמן / להקה','']];
+const fresh=()=>({code:null,phase:'none',idx:0,teams:[],rec:{},yrs:{},deadline:0,view:'game',cfg:Object.assign({},DEFCFG)});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+if(!S.cfg)S.cfg=Object.assign({},DEFCFG);
+const applyTheme=()=>{document.documentElement.dataset.theme=S.cfg.theme||'light'};applyTheme();
+const on=k=>!!S.cfg[k];
+const hash=s=>{let x=2166136261;for(const c of s){x^=c.charCodeAt(0);x=Math.imul(x,16777619)>>>0}x^=x>>>15;x=Math.imul(x,2246822507)>>>0;x^=x>>>13;return x>>>0};
+const B=i=>{const id=PLAY[i],raw=BY[id]&&BY[id].bonus;if(!S.cfg.bonus||!raw)return null;
+  if(S.cfg.open&&raw.o&&raw.o.length)return Object.assign({},raw,{o:[],r:-1,acc:[raw.o[0],...(raw.acc||[])]});
+  if(!raw.o||!raw.o.length)return raw;
+  const ord=raw.o.map((_,k)=>k).sort((a,b)=>hash(id+a)-hash(id+b));return Object.assign({},raw,{o:ord.map(k=>raw.o[k]),r:ord.indexOf(0)})};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let ANS={},chan=null,netErr='';
+const app=document.getElementById('app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yr=id=>BY[id].y;
+const col=y=>y<1970?'#f0b44c':y<1980?'#f08a4b':y<1990?'#ff6f62':y<2000?'#4fd3be':y<2010?'#6fb2f2':'#d68ae8';
+const cardHtml=(id,cls='',st='')=>{const s=BY[id];return `<div class="card ${cls}" style="background:${col(yr(id))};${st}"><b>${yr(id)}</b><small>${esc(s.t)}</small><small>${esc(s.a)}</small></div>`};
+const roundOf=i=>Math.floor(i/PER);
+const cur=()=>BY[PLAY[S.idx]];
+const timeline=i=>{const r=roundOf(i);return [...RNDS[r].an,...PLAY.slice(r*PER,i)].map((id,o)=>({id,y:yr(id),o})).sort((a,b)=>a.y-b.y||a.o-b.o)};
+const validGaps=(tl,y)=>{const g=[];for(let i=0;i<=tl.length;i++)if((i==0||tl[i-1].y<=y)&&(i==tl.length||tl[i].y>=y))g.push(i+1);return g};
+const sum=x=>x?(x.s||0)+(x.y||0)+(x.t||0)+(x.a||0)+(x.b||0):0;
+const total=(tid,upto=Infinity,round)=>{let p=0;for(const k in S.rec){if(+k>=upto)continue;if(round!==undefined&&roundOf(+k)!==round)continue;p+=sum(S.rec[k][tid])}return p};
+
+/* ---------- fuzzy matching for song / artist ---------- */
+const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-֑ͯ-ׇ]/g,'')
+  .replace(/['’`"״׳]/g,'').replace(/\(.*?\)/g,' ').replace(/\b(feat|ft)\b\.?.*$/,' ')
+  .replace(/&/g,' and ').replace(/[^a-z0-9א-ת ]+/g,' ').replace(/^the\s+/,'').replace(/\s+/g,' ').trim();
+const lev=(a,b)=>{const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
+const close=(g,t)=>{if(!g||!t)return false;if(g===t)return true;
+  const tol=t.length<=4?0:t.length<=8?1:Math.floor(t.length*0.25);if(lev(g,t)<=tol)return true;
+  return g.length>=4&&t.includes(g)&&g.length>=t.length*0.55};
+const variants=(main,aka=[])=>{const v=new Set();for(const x of [main,...aka]){v.add(norm(x));
+  for(const p of String(x).split(/\s+(?:ft\.?|feat\.?|and|&)\s+|,|\s+ו(?=[א-ת])/))if(norm(p).length>=2)v.add(norm(p))}return [...v]};
+const hit=(guess,main,aka)=>{const g=norm(guess);return variants(main,aka).some(t=>close(g,t))};
+
+/* ---------- scoring ---------- */
+function scoreMain(i){
+  const s=BY[PLAY[i]],tl=timeline(i),y=yr(s.id),good=validGaps(tl,y),out={};
+  for(const t of S.teams){const a=(ANS[i]||{})[t.id];
+    out[t.id]=a?{s:on('s')&&good.includes(a.slot)?1:0,y:on('y')&&a.year===y?1:0,t:on('t')&&hit(a.title,s.t,s.akaT)?1:0,a:on('a')&&hit(a.artist,s.a,s.akaA)?1:0,b:0}:{s:0,y:0,t:0,a:0,b:0}}
+  S.rec[i]=out;
+}
+function scoreBonus(i){
+  const b=B(i);if(!b)return;S.rec[i]=S.rec[i]||{};
+  for(const t of S.teams){const a=(ANS[i]||{})[t.id];let p=0;
+    if(a){if(b.r>=0&&a.bonus_opt===b.r)p++;if(b.acc&&b.acc.length&&a.bonus_text&&hit(a.bonus_text,b.acc[0],b.acc.slice(1)))p++;if(b.yy&&a.bonus_year&&Math.abs(a.bonus_year-b.yy)<=b.tol)p++}
+    S.rec[i][t.id]=Object.assign({s:0,y:0,t:0,a:0},S.rec[i][t.id],{b:Math.min(p,b.max)})}
+}
+
+/* ---------- network ---------- */
+async function publish(){
+  if(!S.code)return;
+  const s=cur(),ph=S.phase,shown=ph==='reveal'||ph==='bonus',tl=timeline(S.idx);
+  const board=S.teams.map(t=>({id:t.id,n:t.name,p:total(t.id)})).sort((a,b)=>b.p-a.p);
+  const st={cfg:S.cfg,phase:ph,idx:S.idx,n:S.idx%PER+1,per:PER,round:roundOf(S.idx)+1,rounds:RNDS.length,deadline:S.deadline,
+    tl:tl.map(c=>({y:c.y,t:BY[c.id].t,a:BY[c.id].a})),board};
+  if(shown){st.song={t:s.t,a:s.a,y:yr(s.id),good:validGaps(tl,yr(s.id))};st.last=S.rec[S.idx]||{};
+    const bb=B(S.idx);if(bb)st.bonus={q:bb.q,o:bb.o,open:!!(bb.acc&&bb.acc.length),yearQ:!!bb.yy,max:bb.max,ans:ph==='bonus'?bb.ans:null}}
+  if(ph==='roundEnd'||ph==='final')st.roundPts=Object.fromEntries(S.teams.map(t=>[t.id,total(t.id,Infinity,roundOf(S.idx))]));
+  const {error}=await sb.from('pub_games').update({state:st,updated_at:new Date().toISOString()}).eq('id',S.code);
+  netErr=error?'אין חיבור לשרת – הטלפונים לא מתעדכנים. בדקו אינטרנט.':'';const e=document.getElementById('net');if(e)e.textContent=netErr;
+}
+async function connect(){
+  if(chan)sb.removeChannel(chan);
+  chan=sb.channel('host-'+S.code)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'pub_teams',filter:'game_id=eq.'+S.code},p=>{addTeam(p.new)})
+   .on('postgres_changes',{event:'*',schema:'public',table:'pub_answers',filter:'game_id=eq.'+S.code},p=>{addAns(p.new)})
+   .subscribe(st=>{if(st==='SUBSCRIBED')reload()});
+}
+async function reload(){
+  const [t,a]=await Promise.all([sb.from('pub_teams').select('*').eq('game_id',S.code).order('created_at'),sb.from('pub_answers').select('*').eq('game_id',S.code)]);
+  (t.data||[]).forEach(addTeam,false);(a.data||[]).forEach(addAns);render();
+}
+function addTeam(r){if(!r||S.teams.some(t=>t.id===r.id))return;S.teams.push({id:r.id,name:r.name});save();
+  if(S.phase==='lobby')render();else refreshBoard();publish()}
+function addAns(r){if(!r)return;(ANS[r.idx]=ANS[r.idx]||{})[r.team_id]=r;if(r.idx===S.idx)refreshBoard()}
+async function createGame(){
+  for(let k=0;k<5;k++){const code=String(1000+Math.floor(Math.random()*9000));
+    const {error}=await sb.from('pub_games').insert({id:code,state:{phase:'lobby'}});
+    if(!error){const cfg=S.cfg;S=fresh();S.cfg=cfg;S.code=code;S.phase='lobby';ANS={};save();connect();publish();render();return}
+    if(!String(error.code).startsWith('23')){app.innerHTML=`<div class="screen"><h2>אין חיבור לשרת</h2><p class="err">${esc(error.message)}</p><button data-a="home">חזרה</button></div>`;return}}
+}
+
+/* ---------- views ---------- */
+const joinUrl=()=>location.href.replace(/host\.html.*$/,'').replace(/[?#].*$/,'')+'?g='+S.code;
+function render(){
+  if(S.view==='songs')return songs();
+  if(S.phase==='none'||!S.code)return home();
+  if(S.phase==='lobby')return lobby();
+  if(S.phase==='roundEnd'||S.phase==='final')return standings();
+  game();
+}
+function home(){
+  const c=S.cfg;
+  app.innerHTML=`<div class="screen"><h2>ציר הזמן – ערב פאב</h2>
+  <p>כל קבוצה, או כל שחקן עם טלפון משלו, מתחברים מהטלפון ועונים על כל שיר. הניקוד מחושב אוטומטית, ואפשר לתקן ידנית.</p>
+  <h3>על מה משחקים? (נקודה לכל פרמטר)</h3>
+  <div class="setup">${PARAMS.map(([k,l,d])=>`<label><input type="checkbox" data-cfg="${k}" ${c[k]?'checked':''}> ${l} ${d?`<small>– ${d}</small>`:''}</label>`).join('')}
+  <label><input type="checkbox" data-cfg="bonus" ${c.bonus?'checked':''}> שאלות בונוס <small>– קאברים ושאלות טריוויה</small></label>
+  <label><input type="checkbox" data-cfg="open" ${c.open?'checked':''}> בונוס עם תשובה פתוחה <small>– בלי אפשרויות לבחירה; כותבים את התשובה, והמנחה יכול לאשר כל תשובה</small></label></div>
+  <h3>מראה</h3><div class="seg"><button data-theme="light" class="${c.theme==='light'?'pri':''}">רקע בהיר</button><button data-theme="dark" class="${c.theme==='dark'?'pri':''}">רקע כהה</button></div>
+  <p class="err" id="cerr"></p>
+  <p class="note">${RNDS.length} סבבים · ${PER} שירים בכל סבב · אין הגבלה על מספר המשתתפים</p>
+  <div class="ctrl"><button class="pri" data-a="create">משחק חדש עם ההגדרות האלה</button>${S.code?`<button data-a="resume">המשך משחק ${esc(S.code)}</button>`:''}<button data-a="songs">רשימת השירים</button></div></div>`;
+}
+function lobby(){
+  let img='';try{const q=qrcode(0,'M');q.addData(joinUrl());q.make();img=`<img alt="QR להצטרפות" src="${q.createDataURL(10,1)}">`}catch(e){}
+  app.innerHTML=`<div class="screen"><div class="lobby"><div class="qr">${img}</div><div>
+  <h2>סרקו והצטרפו</h2><p class="note">קבוצה עם טלפון אחד, או כל שחקן עם הטלפון שלו</p><p class="sub">או היכנסו לכתובת והקלידו את הקוד <span class="code" style="font-size:1.4em">${esc(S.code)}</span></p>
+  <p class="url">${esc(joinUrl())}</p>
+  <p class="hint">משתתפים שהצטרפו: <b>${S.teams.length}</b></p>
+  <div class="chips">${S.teams.map(t=>`<span>${esc(t.name)}</span>`).join('')}</div>
+  <div class="ctrl"><button class="pri" data-a="go" ${S.teams.length?'':'disabled'}>מתחילים ←</button><button data-a="full">מסך מלא</button><button data-a="home">יציאה</button></div>
+  <p class="err" id="net">${esc(netErr)}</p></div></div></div>`;
+}
+const disc=`<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#0b080e"/><g fill="none" stroke="#2c2335"><circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="30"/><circle cx="50" cy="50" r="24"/></g><path d="M50 8 A42 42 0 0 1 86 28" stroke="#ffffff22" stroke-width="5" fill="none"/><circle cx="50" cy="50" r="16" fill="#ff5a4e"/><circle cx="50" cy="50" r="2.5" fill="#15101c"/></svg>`;
+function topBar(){return `<div class="top"><h1>ציר הזמן</h1><span class="pos">סבב ${roundOf(S.idx)+1} מתוך ${RNDS.length} · שיר ${S.idx%PER+1} מתוך ${PER}</span>
+  <span class="pos">קוד: <span class="code">${esc(S.code)}</span></span><span class="err" id="net">${esc(netErr)}</span>
+  <button data-a="back">→ אחורה</button><button data-a="songs">רשימת שירים</button><button data-a="full">מסך מלא</button><button data-a="lobbyview">QR</button></div>`}
+function game(){
+  const s=cur(),tl=timeline(S.idx),y=yr(s.id),ph=S.phase,shown=ph!=='listen',good=validGaps(tl,y),b=B(S.idx);
+  let row='';const gap=n=>`<div class="gap ${shown&&good.includes(n)?'hit':''}">${n}</div>`+(shown&&n===good[0]?cardHtml(s.id,'new'):'');
+  tl.forEach((c,i)=>{row+=gap(i+1)+cardHtml(c.id)});row+=gap(tl.length+1);
+  let now;
+  if(!shown){now=`<div class="disc">${disc}</div><div><p class="big">שיר ${S.idx%PER+1} מתנגן…</p>
+    <p class="sub">שלחו מהטלפון: ${PARAMS.filter(p=>on(p[0])).map(p=>p[1]).join(', ')}</p><div class="timer" id="timer"></div>
+    <div class="ctrl"><button class="pri" data-a="next">חשיפה ←</button><button data-a="timer">טיימר מחדש</button><span class="st" id="cnt"></span></div></div>`}
+  else{const rec=S.rec[S.idx]||{},n=k=>S.teams.filter(t=>rec[t.id]&&rec[t.id][k]).length;
+    const opts=b&&b.o.length?`<div class="opts">${b.o.map((o,i)=>`<span class="${ph==='bonus'&&i===b.r?'right':''}">${esc(o)}</span>`).join('')}</div>`:'';
+    now=`<div>${cardHtml(s.id,'','width:clamp(150px,13vw,220px)')}</div><div>
+    <div class="yr">${y}</div><p class="big" style="unicode-bidi:plaintext;text-align:right">${esc(s.t)}</p><p class="sub" style="unicode-bidi:plaintext;text-align:right">${esc(s.a)}</p>
+    <p class="hint">${on('s')?`מיקום נכון: <b>${good.join(' או ')}</b> · `:''}${PARAMS.filter(p=>on(p[0])).map(p=>`${p[1]}: ${n(p[0])} צדקו`).join(' · ')}</p>
+    ${b?`<div class="bq"><h3>בונוס: ${esc(b.q)}</h3>${opts}${ph==='bonus'?`<p class="hint" style="margin-top:8px">תשובה: <b>${esc(b.ans)}</b></p>`:`<p class="note">עונים בטלפון עכשיו${b.acc&&b.acc.length?' – תשובה פתוחה':''}</p>`}</div>`:''}
+    <div class="ctrl"><button class="pri" data-a="next">${b&&ph==='reveal'?'חשיפת בונוס ←':(S.idx%PER===PER-1?'סיום הסבב ←':'שיר הבא ←')}</button></div></div>`}
+  app.innerHTML=topBar()+`<div class="game"><div class="left"><div class="tl">${row}</div><div class="now">${now}</div></div><div id="board"></div></div>`;
+  refreshBoard();paintTimer();
+}
+let showAns=true;
+function ansLine(a,x,b){
+  if(!a)return '<div class="ans"><span>לא שלחו תשובה</span></div>';
+  const f=(ok,label,val)=>`<span class="${ok?'yes':'no'}">${label}: ${val===''||val==null?'—':esc(val)}</span>`;
+  let s=(on('s')?f(x.s,'מיקום',a.slot):'')+(on('y')?f(x.y,'שנה',a.year):'')+(on('t')?f(x.t,'שם',a.title):'')+(on('a')?f(x.a,'אמן',a.artist):'');
+  if(b&&S.phase==='bonus')s+=f(x.b,'בונוס',[a.bonus_opt!=null&&b.o[a.bonus_opt]?b.o[a.bonus_opt]:'',a.bonus_text||'',a.bonus_year||''].filter(Boolean).join(', '));
+  return `<div class="ans">${s}</div>`;
+}
+function refreshBoard(){
+  const el=document.getElementById('board');if(!el||S.phase==='lobby')return;
+  const ph=S.phase,live=ph==='reveal'||ph==='bonus',b=B(S.idx),rec=S.rec[S.idx]||{},ans=ANS[S.idx]||{};
+  const order=S.teams.map(t=>({t,p:total(t.id,S.idx)})).sort((a,c)=>c.p-a.p);
+  const answered=S.teams.filter(t=>ans[t.id]).length;
+  const K=[['s','ציר'],['y','שנה'],['t','שם'],['a','אמן']].filter(k=>on(k[0]));
+  el.innerHTML=`<div class="board ${S.teams.length>15?'dense':''}"><h2>טבלת ניקוד <span>${ph==='listen'?`ענו ${answered} מתוך ${S.teams.length}`:`<button data-a="ans" style="min-height:32px;padding:2px 10px;font-size:14px">${showAns?'הסתר תשובות':'הצג תשובות'}</button>`}</span></h2>
+  ${order.map(({t,p},i)=>{const x=rec[t.id]||{};return `<div class="row"><span class="rk">${i+1}</span><span class="nm">${esc(t.name)}</span>
+   <span class="tg">${live?K.map(([k,l])=>`<button data-t="${t.id}" data-k="${k}" class="${x[k]?'on':''}">${l}</button>`).join('')+(b?`<button data-t="${t.id}" data-k="b" class="${x.b?'on':''}" ${ph==='bonus'?'':'disabled'}>בונוס${x.b?' '+x.b:''}</button>`:''):`<span class="st">${ans[t.id]?'<span class="ok">✓ ענו</span>':'ממתינים…'}</span>`}</span>
+   <span class="pt">${p+(live?sum(x):0)}</span>${live&&showAns?ansLine(ans[t.id],x,b):''}</div>`}).join('')}
+  <p class="legend">${live?'הניקוד חושב אוטומטית (גם בבונוס). מה שלא קיבל נקודה מסומן באדום – אם התשובה בעצם נכונה (למשל נכתבה בעברית), לוחצים על הכפתור המתאים והנקודה נוספת מיד.':'הניקוד מתעדכן אחרי החשיפה.'}</p></div>`;
+  const c=document.getElementById('cnt');if(c)c.textContent=`ענו ${answered}/${S.teams.length}`;
+}
+function standings(){
+  const r=roundOf(S.idx),fin=S.phase==='final';
+  const order=S.teams.map(t=>({n:t.name,p:total(t.id),rp:total(t.id,Infinity,r)})).sort((a,c)=>c.p-a.p||c.rp-a.rp);
+  app.innerHTML=topBar()+`<div class="screen"><h2>${fin?'המנצחים: '+esc(order[0]?.n||''):'סוף סבב '+(r+1)}</h2>
+  <p class="sub">${fin?'כל הכבוד לכל הקבוצות!':'הסבב הבא מתחיל עם ציר זמן חדש.'}</p>
+  <div class="podium">${order.map((o,i)=>`<div class="row"><span class="rk">${i+1}</span><span class="nm">${esc(o.n)}</span><span class="st">בסבב: ${o.rp}</span><span class="pt">${o.p}</span></div>`).join('')}</div>
+  ${fin?'':`<div class="ctrl"><button class="pri" data-a="next">לסבב ${r+2} ←</button></div>`}</div>`;
+}
+const DEC=[[1960,'שנות ה-60'],[1970,'ה-70'],[1980,'ה-80'],[1990,'ה-90'],[2000,'ה-2000'],[2010,'ה-2010'],[2020,'ה-2020']];
+let G={rounds:RNDS.length,he:40,dec:DEC.map(d=>d[0])},msg='';
+const playing=()=>S.code&&!['none','lobby'].includes(S.phase)&&S.phase!=='final';
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function generate(){
+  const pool=SONGS.filter(s=>G.dec.includes(Math.floor(s.y/10)*10));
+  const R=Math.max(1,Math.min(8,G.rounds)),total=R*(PER+2),heN=Math.round(total*G.he/100);
+  let he=shuffle(pool.filter(isHe)),en=shuffle(pool.filter(s=>!isHe(s)));
+  let pick=[...he.slice(0,heN),...en.slice(0,total-heN)];
+  if(pick.length<total){const rest=shuffle(pool.filter(s=>!pick.includes(s)));pick=pick.concat(rest.slice(0,total-pick.length))}
+  if(pick.length<total){msg=`במאגר יש רק ${pick.length} שירים שמתאימים לסינון – צריך ${total}. הרחיבו את העשורים או הקטינו את מספר הסבבים.`;return}
+  pick=shuffle(pick);const anch=pick.filter(s=>!s.bonus).slice(0,2*R),played=shuffle(pick.filter(s=>!anch.includes(s)));
+  const songs={};pick.forEach(s=>songs[s.id]=clone(s));
+  L={songs,rounds:Array.from({length:R},(_,r)=>({an:anch.slice(2*r,2*r+2).map(s=>s.id),pl:played.slice(r*PER,(r+1)*PER).map(s=>s.id)}))};
+  saveList();msg=`נוצרה רשימה חדשה: ${R} סבבים, ${pick.filter(isHe).length} בעברית ו-${pick.filter(s=>!isHe(s)).length} לועזית.`;
+}
+function replaceSong(id){
+  const used=new Set(Object.keys(L.songs)),he=isHe(L.songs[id]);
+  const cand=shuffle(SONGS.filter(s=>!used.has(s.id)&&isHe(s)===he));if(!cand.length){msg='אין במאגר שיר חלופי מתאים.';return}
+  const n=cand[0];L.songs[n.id]=clone(n);for(const r of L.rounds){r.an=r.an.map(x=>x===id?n.id:x);r.pl=r.pl.map(x=>x===id?n.id:x)}delete L.songs[id];saveList();
+  msg=`הוחלף ב: ${n.a} – ${n.t}`;
+}
+function setField(id,f,v){
+  const s=L.songs[id];if(!s)return;
+  if(f==='t'||f==='a')s[f]=v.trim();
+  else if(f==='y'){const n=parseInt(v,10);if(n>1900&&n<2100)s.y=n}
+  else if(f==='v')s.v=v?1:0;
+  else{const b=s.bonus?clone(s.bonus):{q:'',o:[],ans:''};
+    if(f==='bq')b.q=v.trim();if(f==='bo')b.o=v.split('/').map(x=>x.trim()).filter(Boolean);if(f==='bt')b.acc=v.split('/').map(x=>x.trim()).filter(Boolean);if(f==='ba')b.ans=v.trim();
+    if(f==='by'){const n=parseInt(v,10);b.yy=n>1000&&n<2100?n:undefined}
+    if(!b.q){s.bonus=undefined}else{b.r=b.o.length?0:-1;b.tol=b.o.length?2:1;if(b.o.length)b.acc=[];b.max=Math.max(1,(b.o.length||(b.acc&&b.acc.length)?1:0)+(b.yy?1:0));if(!b.ans)b.ans=[b.o[0]||(b.acc||[])[0],b.yy].filter(Boolean).join(', ');s.bonus=b}}
+  saveList();
+}
+const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+function songs(){
+  const lock=playing(),ver=Object.values(L.songs).filter(s=>s.v).length,tot=Object.keys(L.songs).length;
+  const wiki=s=>`https://${isHe(s)?'he':'en'}.wikipedia.org/w/index.php?search=${encodeURIComponent(s.t+' '+s.a)}`;
+  const row=(id,label,ri)=>{const s=BY[id],b=s.bonus||{};const inp=(f,v,w,extra='')=>`<input data-id="${id}" data-f="${f}" value="${esc(v??'')}" style="width:${w}" ${extra}>`;
+   return `<tr class="${s.v?'okrow':''}"><td>${ri+1}</td><td class="st">${label}</td><td>${inp('t',s.t,'190px')}</td><td>${inp('a',s.a,'160px')}</td><td>${inp('y',s.y,'74px','inputmode="numeric"')}</td>
+   <td>${inp('bq',b.q,'210px','placeholder="אין"')}</td><td>${inp('bo',(b.o||[]).join(' / '),'200px','placeholder="נכונה / שגויה / שגויה"')}</td><td>${inp('bt',(b.acc||[]).join(' / '),'170px','placeholder="או: תשובה פתוחה"')}</td><td>${inp('by',b.yy,'70px','inputmode="numeric"')}</td><td>${inp('ba',b.ans,'160px')}</td>
+   <td><input type="checkbox" data-id="${id}" data-f="v" ${s.v?'checked':''} aria-label="אומת"></td>
+   <td class="lk"><a href="${wiki(s)}" target="_blank" rel="noopener">ויקיפדיה</a> <a href="https://open.spotify.com/search/${encodeURIComponent(s.a+' '+s.t)}" target="_blank" rel="noopener">Spotify</a></td>
+   <td><button data-rep="${id}" ${lock?'disabled':''} title="החלפה בשיר אחר מהמאגר">החלף</button></td></tr>`};
+  app.innerHTML=`<div class="screen wide"><h2>רשימת השירים</h2>
+  <div class="gen"><h3>יצירת רשימה חדשה מהמאגר (${SONGS.length} שירים)</h3>
+   <div class="genrow"><label>סבבים <input type="number" id="gR" min="1" max="8" value="${G.rounds}"></label>
+   <label>אחוז עברית <input type="number" id="gH" min="0" max="100" step="10" value="${G.he}"></label>
+   <span class="decs">${DEC.map(([d,l])=>`<label><input type="checkbox" data-dec="${d}" ${G.dec.includes(d)?'checked':''}> ${l}</label>`).join('')}</span>
+   <button class="pri" data-a="gen" ${lock?'disabled':''}>צור רשימה</button></div>
+   <p class="note">כל סבב = 2 שירי פתיחה גלויים + ${PER} שירים מושמעים. אחרי היצירה אפשר להחליף כל שיר ולערוך כל שדה.${lock?' <b>משחק פעיל – אי אפשר להחליף רשימה עד סוף המשחק.</b>':''}</p></div>
+  <div class="ctrl"><span><b>אומתו ${ver} מתוך ${tot}</b></span>
+   <button class="pri" data-a="copy">העתקת הרשימה ל-Spotify</button><a class="btn" href="https://www.tunemymusic.com/transfer/freetext-to-spotify" target="_blank" rel="noopener">פתיחת TuneMyMusic</a>
+   <button data-a="csv">הורדת טבלה (CSV)</button><button data-a="bak">שמירת גיבוי</button><label class="btn">טעינת גיבוי<input type="file" id="load" accept=".json" hidden></label>
+   <button data-a="reset" ${lock?'disabled':''}>רשימת ברירת המחדל</button><button data-a="close">חזרה</button></div>
+  <p class="note" id="msg">${esc(msg)}</p>
+  <details class="how"><summary>איך מעבירים ל-Spotify בלי לחפש שיר-שיר</summary><ol>
+   <li>לוחצים "העתקת הרשימה ל-Spotify" – מועתקים ${PLAY.length} השירים המושמעים, בסדר המשחק, בפורמט "אמן - שם שיר".</li>
+   <li>פותחים את TuneMyMusic, מדביקים את הרשימה, מתחברים ל-Spotify כיעד ומאשרים.</li>
+   <li>הכלי מחפש כל שיר ויוצר פלייליסט. בסוף הוא מציג שירים שלא נמצאו – אותם מוסיפים ידנית.</li>
+   <li>בודקים שהסדר בפלייליסט זהה לסדר כאן, ומנגנים בלי ערבוב.</li></ol></details>
+  <div class="scroll"><table class="ed"><thead><tr><th>סבב</th><th></th><th>שם השיר</th><th>אמן</th><th>שנה</th><th>שאלת בונוס</th><th>בחירה מרובה (הנכונה ראשונה, מופרדות ב-/)</th><th>או תשובה פתוחה (תשובות מקובלות, מופרדות ב-/)</th><th>שנת בונוס</th><th>תשובה להצגה</th><th>אומת</th><th>בדיקה</th><th></th></tr></thead><tbody>
+  ${RNDS.map((r,ri)=>r.an.map(id=>row(id,'פתיחה',ri)).join('')+r.pl.map((id,j)=>row(id,'שיר '+(ri*PER+j+1),ri)).join('')).join('')}</tbody></table></div></div>`;
+  msg='';
+  const ld=document.getElementById('load');ld.onchange=async()=>{try{const d=JSON.parse(await ld.files[0].text());if(!d.rounds||!d.songs)throw 0;L=d;saveList();msg='הגיבוי נטען.'}catch(e){msg='הקובץ לא תקין.'}songs()};
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+
+/* ---------- timer & flow ---------- */
+let tick=setInterval(paintTimer,500);
+function paintTimer(){const e=document.getElementById('timer');if(!e)return;const l=Math.max(0,Math.ceil((S.deadline-Date.now())/1000));e.textContent=l>0?l:'הזמן נגמר!';e.classList.toggle('low',l<=10)}
+function enterListen(){S.phase='listen';S.deadline=Date.now()+TIME*1000}
+function advance(){
+  const b=B(S.idx);
+  if(S.phase==='lobby')enterListen();
+  else if(S.phase==='listen'){scoreMain(S.idx);S.phase='reveal'}
+  else if(S.phase==='reveal'&&b){scoreBonus(S.idx);S.phase='bonus'}
+  else if(S.phase==='reveal'||S.phase==='bonus'){if(S.idx%PER===PER-1)S.phase=S.idx===PLAY.length-1?'final':'roundEnd';else{S.idx++;enterListen()}}
+  else if(S.phase==='roundEnd'){S.idx++;enterListen()}
+  save();render();publish();
+}
+function back(){
+  const bo=B;
+  if(S.phase==='bonus')S.phase='reveal';
+  else if(S.phase==='reveal')enterListen();
+  else if(S.phase==='roundEnd'||S.phase==='final')S.phase=bo(S.idx)?'bonus':'reveal';
+  else if(S.phase==='listen'&&S.idx>0){if(S.idx%PER===0)S.phase='roundEnd';else S.phase=bo(S.idx-1)?'bonus':'reveal';S.idx--}
+  else return;
+  save();render();publish();
+}
+app.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||t.disabled)return;
+  if(t.dataset.t){const k=t.dataset.k,id=t.dataset.t;S.rec[S.idx]=S.rec[S.idx]||{};const x=S.rec[S.idx][id]=S.rec[S.idx][id]||{s:0,y:0,t:0,a:0,b:0};
+    if(k==='b'){x.b=((x.b||0)+1)%(B(S.idx).max+1)}else x[k]=x[k]?0:1;save();
+    if(S.phase==='reveal'||S.phase==='bonus')game();publish();return}
+  const a=t.dataset.a;
+  if(t.dataset.theme){S.cfg.theme=t.dataset.theme;save();applyTheme();home();return}
+  if(a==='create'){if(!['s','y','t','a'].some(on)){document.getElementById('cerr').textContent='צריך לבחור לפחות פרמטר אחד.';return}createGame()}
+  else if(a==='resume'){S.view='game';if(S.phase==='none')S.phase='lobby';save();connect();render()}
+  else if(a==='go'||a==='next')advance();
+  else if(a==='back')back();
+  else if(a==='ans'){showAns=!showAns;refreshBoard()}
+  else if(a==='timer'){S.deadline=Date.now()+TIME*1000;save();publish()}
+  else if(a==='songs'){S.view='songs';render()}
+  else if(a==='close'){S.view='game';render()}
+  else if(a==='home'){S.view='game';home()}
+  else if(a==='lobbyview'){lobby();const g=app.querySelector('[data-a=go]');if(g)g.outerHTML='<button class="pri" data-a="close">חזרה למשחק</button>'}
+  else if(a==='full'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(err){}}
+  else if(t.dataset.rep){replaceSong(t.dataset.rep);songs()}
+  else if(a==='gen'){G.rounds=+document.getElementById('gR').value||5;G.he=Math.max(0,Math.min(100,+document.getElementById('gH').value||0));G.dec=[...app.querySelectorAll('[data-dec]')].filter(x=>x.checked).map(x=>+x.dataset.dec);generate();songs()}
+  else if(a==='reset'){L=defaultList();saveList();msg='הוחזרה רשימת ברירת המחדל.';songs()}
+  else if(a==='csv'){const head=['סבב','סוג','שם השיר','אמן','שנה','שאלת בונוס','בחירה מרובה','תשובה פתוחה','שנת בונוס','תשובה','אומת'];
+    const rows=RNDS.flatMap((r,ri)=>[...r.an.map(id=>[id,'פתיחה']),...r.pl.map((id,j)=>[id,'שיר '+(ri*PER+j+1)])].map(([id,l])=>{const s=BY[id],b=s.bonus||{};return [ri+1,l,s.t,s.a,s.y,b.q,(b.o||[]).join(' / '),(b.acc||[]).join(' / '),b.yy,b.ans,s.v?'כן':'']}));
+    download('timeline-songs.csv','﻿'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv')}
+  else if(a==='bak')download('timeline-list.json',JSON.stringify(L,null,1),'application/json');
+  else if(a==='copy'){const txt=PLAY.map(id=>`${BY[id].a} - ${BY[id].t}`).join('\n');const m=document.getElementById('msg');
+    navigator.clipboard.writeText(txt).then(()=>m.textContent=`הועתקו ${PLAY.length} שירים. עכשיו פתחו את TuneMyMusic והדביקו.`).catch(()=>m.textContent='ההעתקה נחסמה – סמנו את הטבלה והעתיקו ידנית.')}
+});
+app.addEventListener('change',e=>{const el=e.target;if(el.dataset.cfg){S.cfg[el.dataset.cfg]=el.checked?1:0;save();return}
+  if(el.dataset.f){setField(el.dataset.id,el.dataset.f,el.type==='checkbox'?el.checked:el.value);if(el.dataset.f==='v'){el.closest('tr').classList.toggle('okrow',el.checked);const c=app.querySelector('.ctrl b');if(c)c.textContent=`אומתו ${Object.values(L.songs).filter(s=>s.v).length} מתוך ${Object.keys(L.songs).length}`}}});
+document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(!['listen','reveal','bonus','roundEnd'].includes(S.phase)||S.view==='songs')return;
+  if(e.code==='Space'||e.key==='Enter'){e.preventDefault();advance()}else if(e.key==='Backspace'){e.preventDefault();back()}});
+window.__test={norm,hit,S:()=>S};
+if(S.code&&S.phase!=='none'){connect()}
+render();
+}
+</script>
+</body>
+</html>
