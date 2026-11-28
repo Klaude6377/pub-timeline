@@ -181,6 +181,13 @@ async function reload(){
   const [t,a]=await Promise.all([sb.from('pub_teams').select('*').eq('game_id',S.code).order('created_at'),sb.from('pub_answers').select('*').eq('game_id',S.code)]);
   (t.data||[]).forEach(addTeam,false);(a.data||[]).forEach(addAns);render();
 }
+async function poll(){
+  if(!S.code||S.phase==='none')return;
+  const [t,a]=await Promise.all([sb.from('pub_teams').select('*').eq('game_id',S.code).order('created_at'),sb.from('pub_answers').select('*').eq('game_id',S.code).eq('idx',S.idx)]);
+  (t.data||[]).forEach(r=>addTeam(r));
+  (a.data||[]).forEach(r=>{const o=(ANS[r.idx]||{})[r.team_id];if(!o||o.updated_at!==r.updated_at)addAns(r)});
+}
+setInterval(poll,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 function addTeam(r){if(!r||S.teams.some(t=>t.id===r.id))return;S.teams.push({id:r.id,name:r.name});save();
   if(S.phase==='lobby')render();else refreshBoard();publish()}
 function addAns(r){if(!r)return;(ANS[r.idx]=ANS[r.idx]||{})[r.team_id]=r;if(r.idx===S.idx)refreshBoard()}
